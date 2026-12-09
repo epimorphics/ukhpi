@@ -8,6 +8,8 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## [2.4.5] - 2026-12-09
+
 ### Changed
 
 - The Docker image is built on Ruby 3.4.13, Alpine 3.25, Node 26 and Bundler
