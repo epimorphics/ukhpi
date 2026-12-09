@@ -8,8 +8,13 @@ import { format } from 'd3-format'
 import { scaleLinear, scaleTime } from 'd3-scale'
 import { mouse, select } from 'd3-selection'
 import {
-  line, symbol, symbolCircle, symbolDiamond, symbolStar,
-  symbolTriangle, symbolSquare,
+  line,
+  symbol,
+  symbolCircle,
+  symbolDiamond,
+  symbolStar,
+  symbolTriangle,
+  symbolSquare,
 } from 'd3-shape'
 import { timeMonth } from 'd3-time'
 import { timeFormat } from 'd3-time-format'
@@ -160,7 +165,10 @@ function createScales (graphConfig) {
   yScale.range([height, 0])
 
   return {
-    x: xScale, y: yScale, width, height,
+    x: xScale,
+    y: yScale,
+    width,
+    height,
   }
 }
 

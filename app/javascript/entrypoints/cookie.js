@@ -1,9 +1,9 @@
 const HMLR_COOKIE_POLICY = 'hmlr_cookie_policy'
 const COOKIE_DURATION = 365
 const GA_TRACKING_ID = document.documentElement.dataset.gaId // passed from Rails to JS via Data Attributes
-GA_TRACKING_ID !== undefined && delete document.documentElement.dataset.gaId // Remove the ga_id data attribute
+if (GA_TRACKING_ID !== undefined) delete document.documentElement.dataset.gaId // Remove the ga_id data attribute
 const inProduction = document.documentElement.dataset.railsEnv === 'production'
-inProduction !== undefined && delete document.documentElement.dataset.railsEnv // Remove the rails_env data attribute
+if (inProduction !== undefined) delete document.documentElement.dataset.railsEnv // Remove the rails_env data attribute
 
 /**
  * Retrieve user preferences cookie
@@ -158,7 +158,7 @@ function loadGoogleAnalyticsScript () {
     script.onload = resolve // Resolve the promise when the script is loaded
     document.head.appendChild(script) // Append the script to the document head if loaded successfully
     script.addEventListener('load', () => {
-      !inProduction && console.log('Google Analytics script loaded successfully')
+      if (!inProduction) console.log('Google Analytics script loaded successfully')
     })
     script.addEventListener('error', () => {
       console.error('Error loading Google Analytics script')

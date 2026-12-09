@@ -143,8 +143,10 @@ import kebabCase from 'kebab-case'
 import _ from 'lodash'
 import Moment from 'moment'
 import {
-  SET_COMPARE_LOCATIONS, SET_COMPARE_STATISTIC,
-  SET_COMPARE_INDICATOR, INITIALISE,
+  SET_COMPARE_LOCATIONS,
+  SET_COMPARE_STATISTIC,
+  SET_COMPARE_INDICATOR,
+  INITIALISE,
 } from '@/store/mutation-types'
 
 import DataViewDates from './data-view-dates.vue'
