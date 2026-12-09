@@ -64,7 +64,7 @@
     "@modyfi/vite-plugin-yaml": "^1.1.1",
     "@playwright/test": "^1.65.2",
     "@sentry/vite-plugin": "^5.4.0",
-    "@stylistic/eslint-plugin": "^5.10.0",
+    "@stylistic/eslint-plugin": "^6.1.0",
     "@types/node": "^26.6.11",
     "@vitejs/plugin-vue2": "^2.3.4",
     "eslint": "^10.16.0",

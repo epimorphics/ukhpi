@@ -1,15 +1,22 @@
+/**
+ * ESLint config, from the shared Epimorphics front-end template:
+ * https://github.com/epimorphics/front-end-templates/blob/main/eslint.config.ts
+ *
+ * Keep the `custom-stylistic` rules the same as the template so code looks the
+ * same across projects. Rules specific to ukhpi are marked as such.
+ */
 import { defineConfig } from 'eslint/config'
 import globals from 'globals'
-import vueParser from 'vue-eslint-parser'
 import js from '@eslint/js'
-import tseslint from 'typescript-eslint'
-
-import pluginVue from 'eslint-plugin-vue'
 import stylistic from '@stylistic/eslint-plugin'
-import playwright from 'eslint-plugin-playwright'
+import tseslint from 'typescript-eslint'
+import pluginVue from 'eslint-plugin-vue'
+import vueParser from 'vue-eslint-parser'
+import pluginPlaywright from 'eslint-plugin-playwright'
 
+// Elements whose content may stay on the same line as their tags, e.g.
+// <a href="/">Home</a>
 const INLINE_ELEMENTS = [
-  'InertiaLink',
   'a',
   'span',
   'strong',
@@ -28,38 +35,40 @@ const INLINE_ELEMENTS = [
 ]
 
 export default defineConfig([
-  // global ignores for generated/output directories
+  // Generated and output folders
   {
     ignores: [
-      './.yarn/**',
-      '*.min.js',
-      'coverage/**',
+      '**/.yarn/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+      '**/*.min.js',
+      'app/assets/builds/**',
+      'app/assets/govuk_template*/**', // ukhpi: vendored GOV.UK template files
+      'app/javascript/data/**', // ukhpi: generated location data
       'log/**',
-      'node_modules/**',
       'public/**',
       'tmp/**',
       'vendor/**',
-      'app/assets/builds/**',
-      'app/assets/govuk_template*/**', // Vendor GOV.UK template files
-      'app/javascript/data', // Generated data files
     ],
   },
 
-  // base config — apply to JS/TS/Vue source files
+  // Presets. Order matters: later entries override earlier ones.
   js.configs.recommended,
   ...tseslint.configs.strict,
   ...pluginVue.configs['flat/vue2-strongly-recommended'],
   stylistic.configs.recommended,
   ...tseslint.configs.stylistic,
 
-  // Ensure SFCs use the Vue parser with TypeScript for <script setup lang="ts"> blocks
+  // Parse single-file components with the Vue parser, and their
+  // <script lang="ts"> blocks with the TypeScript parser
   {
     files: ['**/*.vue'],
     languageOptions: {
-      // runtime parser for Vue single-file components
       parser: vueParser,
       parserOptions: {
-        // use the TypeScript parser for <script lang="ts"> blocks
         parser: tseslint.parser,
         extraFileExtensions: ['.vue'],
         ecmaVersion: 'latest',
@@ -68,73 +77,76 @@ export default defineConfig([
     },
   },
 
+  // Globals available in every linted file
   {
-    // catch all language options / globals for all linted files
     languageOptions: {
       globals: {
         ...globals.browser,
         ...globals.node,
-        __APP_VERSION__: 'writable',
+        __APP_VERSION__: 'readonly', // ukhpi: defined by vite.config.mts
       },
     },
   },
+
+  // ---------------------------------------------------------------------------
+  // Playwright browser tests
+  // ---------------------------------------------------------------------------
+  {
+    ...pluginPlaywright.configs['flat/recommended'],
+    files: ['test/playwright/**/*.ts'],
+  },
+
+  // ---------------------------------------------------------------------------
+  // Custom TypeScript rules
+  // ---------------------------------------------------------------------------
   {
     name: 'custom-ts',
     rules: {
-      // Note: you must disable the base rule as it can report incorrect errors
-      'no-unused-expressions': 'off',
-      // Allow empty arrow functions for stubs/mocks in tests
-      '@typescript-eslint/no-empty-function': ['error', { allow: ['arrowFunctions'] }],
-      // Allow short circuit expressions (a && a()) in place of if statements
-      '@typescript-eslint/no-unused-expressions': ['error', { allowShortCircuit: true }],
-      // Enforce consistent usage of type imports
+      // Import types with `import type`, separately from values
       '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports', fixStyle: 'separate-type-imports' }],
+      // Unused names are errors, unless they start with _ to show they are
+      // deliberately unused, e.g. a callback argument you must accept but don't need
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          args: 'all',
+          argsIgnorePattern: '^_',
+          caughtErrors: 'all',
+          caughtErrorsIgnorePattern: '^_',
+          destructuredArrayIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
+
+  // ---------------------------------------------------------------------------
+  // Custom Vue rules
+  // ---------------------------------------------------------------------------
   {
     name: 'custom-vue',
     rules: {
       'vue/block-order': ['error', { order: ['template', 'script', 'style'] }],
-      'vue/component-name-in-template-casing': [
-        'warn',
-        'PascalCase',
-        { registeredComponentsOnly: false },
-      ],
+      'vue/component-name-in-template-casing': ['warn', 'PascalCase', { registeredComponentsOnly: false }],
       'vue/custom-event-name-casing': [
-        'warn',
+        'error',
         'camelCase',
         {
-          /* Allow custom events to be namespaced with a colon */
+          // Allow custom events to be namespaced with a colon, e.g. item:selected
           ignores: ['/^[a-z]+(?:-[a-z]+)*:[a-z]+(?:-[a-z]+)*$/'],
         },
       ],
       'vue/define-emits-declaration': ['error', 'type-based'],
       'vue/define-props-declaration': ['error', 'type-based'],
-      'vue/first-attribute-linebreak': [
-        'error', {
-          singleline: 'beside',
-          multiline: 'below',
-        },
-      ],
-      'vue/html-button-has-type': [
-        'error',
-        { button: true, submit: true, reset: true },
-      ],
-      'vue/html-closing-bracket-newline': [
-        'error', {
-          singleline: 'never',
-          multiline: 'always',
-        },
-      ],
+      'vue/first-attribute-linebreak': ['error', { singleline: 'beside', multiline: 'below' }],
+      'vue/html-button-has-type': ['error', { button: true, submit: true, reset: true }],
+      'vue/html-closing-bracket-newline': ['error', { singleline: 'never', multiline: 'always' }],
       'vue/html-indent': ['error', 2],
-      'vue/max-attributes-per-line': [
-        'error', {
-          singleline: 1,
-          multiline: 1,
-        },
-      ],
+      'vue/max-attributes-per-line': ['error', { singleline: 1, multiline: 1 }],
       'vue/multiline-html-element-content-newline': [
-        'error', {
+        'error',
+        {
           ignoreWhenEmpty: true,
           allowEmptyLines: false,
           ignores: [...INLINE_ELEMENTS],
@@ -146,7 +158,8 @@ export default defineConfig([
       'vue/no-root-v-if': 'error',
       'vue/prefer-separate-static-class': 'error',
       'vue/singleline-html-element-content-newline': [
-        'error', {
+        'error',
+        {
           ignoreWhenNoAttributes: true,
           ignoreWhenEmpty: true,
           ignores: [...INLINE_ELEMENTS],
@@ -154,28 +167,28 @@ export default defineConfig([
       ],
     },
   },
+  // ukhpi: components are named by their file path, so single-word names are fine
+  {
+    files: ['app/javascript/**/*.vue'],
+    rules: {
+      'vue/multi-word-component-names': 'off',
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Custom stylistic rules, shared across repos: keep them the same as the template
+  // ---------------------------------------------------------------------------
   {
     name: 'custom-stylistic',
     rules: {
-      '@stylistic/array-bracket-newline': [
-        'warn',
-        { multiline: true, minItems: null },
-      ],
-      '@stylistic/array-element-newline': ['warn', 'consistent'],
       '@stylistic/arrow-parens': ['warn', 'always'],
       '@stylistic/brace-style': ['error', '1tbs', { allowSingleLine: true }],
       '@stylistic/comma-dangle': ['error', 'always-multiline'],
       '@stylistic/dot-location': ['warn', 'property'],
-      '@stylistic/function-call-argument-newline': ['error', 'consistent'],
-      '@stylistic/function-paren-newline': ['warn', 'multiline-arguments'],
       '@stylistic/implicit-arrow-linebreak': 'warn',
       '@stylistic/indent-binary-ops': 'warn',
       '@stylistic/indent': ['error', 2],
-      '@stylistic/lines-between-class-members': [
-        'error',
-        'always',
-        { exceptAfterSingleLine: true },
-      ],
+      '@stylistic/lines-between-class-members': ['error', 'always', { exceptAfterSingleLine: true }],
       '@stylistic/max-statements-per-line': ['warn', { max: 2 }],
       '@stylistic/member-delimiter-style': [
         'error',
@@ -187,18 +200,11 @@ export default defineConfig([
       ],
       '@stylistic/multiline-comment-style': 'off',
       '@stylistic/multiline-ternary': ['error', 'always-multiline'],
-      '@stylistic/newline-per-chained-call':
-        'warn' /** TODO: review this rule */,
-      '@stylistic/no-confusing-arrow': [
-        'warn',
-        { onlyOneSimpleParam: true },
-      ] /** TODO: review this rule */,
+      // Chains of up to 3 calls may stay on one line, e.g. list.filter(f).map(g).join(',')
+      '@stylistic/newline-per-chained-call': ['warn', { ignoreChainWithDepth: 3 }],
+      // An arrow whose body is a ternary needs it in brackets: (a) => (a ? 1 : 2)
+      '@stylistic/no-confusing-arrow': 'warn',
       '@stylistic/no-trailing-spaces': 'warn',
-      '@stylistic/object-curly-spacing': ['error', 'always'],
-      '@stylistic/object-property-newline': [
-        'error',
-        { allowAllPropertiesOnSameLine: true },
-      ],
       '@stylistic/operator-linebreak': ['warn', 'before'],
       '@stylistic/padded-blocks': ['warn', 'never'],
       '@stylistic/quote-props': ['error', 'as-needed'],
@@ -208,16 +214,5 @@ export default defineConfig([
       '@stylistic/spaced-comment': 'warn',
       '@stylistic/type-generic-spacing': 'warn',
     },
-  },
-  {
-    files: ['app/javascript/**/*.vue'],
-    rules: {
-      // allow single-word component names for our pages/layouts directories
-      'vue/multi-word-component-names': 'off',
-    },
-  },
-  {
-    ...playwright.configs['flat/recommended'],
-    files: ['test/playwright/**/*.ts'],
   },
 ])
