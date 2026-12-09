@@ -8,6 +8,10 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Changed
+
+- Yarn is updated to 4.19.0, up from 4.18.0.
+
 ## [2.4.5] - 2026-12-09
 
 ### Changed
