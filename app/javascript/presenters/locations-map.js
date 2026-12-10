@@ -211,7 +211,7 @@ export default class LocationsMap {
   }
 
   /** Bind event handlers when each feature is first loaded */
-  onEachFeature (feature, layer) {
+  onEachFeature (_feature, layer) {
     const onHighlightFeature = _.bind(this.onHighlightFeature, this)
     const onUnhighlightFeature = _.bind(this.onUnhighlightFeature, this)
     const onSelectFeature = _.bind(this.onSelectFeature, this)

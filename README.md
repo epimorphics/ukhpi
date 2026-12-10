@@ -56,7 +56,7 @@ gem install bundler
 ### 2. Install Node
 
 Use [nvm](https://github.com/nvm-sh/nvm) to install the version pinned in
-`.nvmrc` (currently `24`):
+`.nvmrc` (currently `26`):
 
 ```bash
 nvm install          # reads .nvmrc automatically
@@ -65,9 +65,11 @@ nvm use
 
 ### 3. Enable Yarn
 
-Yarn 4 is managed via Corepack, which ships with Node:
+Yarn 4 is managed via Corepack. Node 25 and later no longer bundle Corepack,
+so install it from npm first:
 
 ```bash
+npm install -g corepack
 corepack enable
 corepack prepare     # installs the exact version declared in package.json
 ```

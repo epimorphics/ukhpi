@@ -18,6 +18,41 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 - Faults previously hidden as bad requests on compare and browse now return 500 and raise
   `ApplicationInternalError` (#715).
 
+### Changed
+
+- Yarn is updated to 4.19.0, up from 4.18.0.
+
+## [2.4.5] - 2026-12-09
+
+### Changed
+
+- The Docker image is built on Ruby 3.4.13, Alpine 3.25, Node 26 and Bundler
+  4.1.0, up from Ruby 3.4.12, Alpine 3.24, Node 24 and Bundler 4.0. Node 26
+  no longer bundles Corepack; the `Dockerfile` already installs it from npm,
+  and the README's setup steps now do too.
+- Updated Ruby gems within their existing version constraints, including Rails
+  8.1.4.1, Puma 8.2.0 and `prometheus-client` 5.0.0 (drops Ruby < 3.3; no
+  change to the metrics it exposes).
+- `data_services_api` 2.1.0 lowers the default API connection timeout from
+  600 to 120 seconds per attempt, so a stuck API call now holds a Puma thread
+  for about 6 minutes rather than 30. It also raises `ServiceException` for a
+  response that isn't the expected JSON (such as an HTML maintenance page),
+  so such a response is counted in `api_service_exception` and shows the
+  500 error page, rather than failing later in ukhpi's own code.
+- Updated JavaScript dependencies within their current major versions.
+
+### Security
+
+- Updated Ruby gems to clear the open Dependabot alerts: Rails 8.1.4.1
+  (Action Pack, Action View, Active Storage, Active Support), `rack` 3.2.9,
+  `addressable` 2.10.0, `nokogiri` 1.19.7, `loofah` 2.25.3,
+  `rails-html-sanitizer` 1.7.2, `crass` 1.0.9, `msgpack` 1.8.7 and
+  `websocket-driver` 0.9.2.
+- Updated JavaScript dependencies to clear open alerts: `dompurify` 3.5.1
+  (`SAFE_FOR_TEMPLATES` bypasses), `terser` 5.51.4 (source map
+  `sourcesContent` leak), and, as transitive build-time dependencies,
+  `cross-spawn` 7.1.2, `undici` 8.14.1 and `picomatch` 2.3.2.
+
 ## [2.4.4] - 2026-10-27
 
 ### Changed
