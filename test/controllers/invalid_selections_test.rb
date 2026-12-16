@@ -60,7 +60,7 @@ class InvalidSelectionsTest < ActionDispatch::IntegrationTest
       get path, params: DATES.merge(params)
 
       assert_response :bad_request
-      assert_includes @response.body, expected_message if expected_message
+      assert_select 'li', text: expected_message if expected_message
     end
   end
 
