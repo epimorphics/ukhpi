@@ -80,12 +80,17 @@ jobs:
   publish:
     needs: verify-code
     uses:  "epimorphics/github-workflows/.github/workflows/publish.yml@v2"
+    # The image build reads private gems from GitHub Packages with the
+    # workflow token, which pull requests from forks also receive.
+    permissions:
+      contents: read
+      packages: read
     secrets:
       # Repostory specific
       aws_access_key_id:     "${{ secrets.BUILD_HMLR_AWS_ACCESS_KEY_ID }}"
       aws_secret_access_key: "${{ secrets.BUILD_HMLR_AWS_SECRET_ACCESS_KEY }}"
       # Fixed
-      epi_gpr_access_token:  "${{ secrets.HMLR_GPR_ACCESS_TOKEN }}"
+      epi_gpr_access_token:  "${{ github.token }}"
   deploy:
     needs: "publish"
     uses:  "epimorphics/github-workflows/.github/workflows/deploy.yml@v2"
