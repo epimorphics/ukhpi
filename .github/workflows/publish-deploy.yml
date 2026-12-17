@@ -90,7 +90,7 @@ jobs:
       aws_access_key_id:     "${{ secrets.BUILD_HMLR_AWS_ACCESS_KEY_ID }}"
       aws_secret_access_key: "${{ secrets.BUILD_HMLR_AWS_SECRET_ACCESS_KEY }}"
       # Fixed
-      epi_gpr_access_token:  "${{ github.token }}"
+      epi_gpr_access_token:  "${{ secrets.GITHUB_TOKEN }}"
   deploy:
     needs: "publish"
     uses:  "epimorphics/github-workflows/.github/workflows/deploy.yml@v2"
