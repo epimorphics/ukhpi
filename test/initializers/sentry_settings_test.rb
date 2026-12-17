@@ -71,5 +71,38 @@ class SentrySettingsTest < ActiveSupport::TestCase
     it 'does not report bad requests' do
       assert_includes @config.excluded_exceptions, 'BadRequestError'
     end
+
+    # Data API failures are handled as 503 and 504 (#700); ops hear from the api_* alerts
+    {
+      'an API 5xx' => DataServicesApi::ServiceException.new('Service Unavailable', 503),
+      'an unreadable API response' => DataServicesApi::ServiceException.new('unexpected response', 200),
+      'an API connection failure' => Faraday::ConnectionFailed.new('Connection refused'),
+      'an API timeout' => Faraday::TimeoutError.new('timeout'),
+    }.each do |description, exception|
+      it "does not report #{description}" do
+        refute @config.exception_class_allowed?(exception)
+      end
+    end
+
+    it 'reports an API 4xx, which means ukhpi sent a bad query' do
+      assert @config.exception_class_allowed?(ApiQueryError.new('Data API rejected the query (400)'))
+    end
+
+    it 'reports an API 4xx raised the way DataService raises it, without its cause' do
+      exception = begin
+        Object.new.extend(DataService).classify_api_errors do
+          raise DataServicesApi::ServiceException.new('Bad Request', 400)
+        end
+      rescue ApiQueryError => e
+        e
+      end
+
+      assert_nil exception.cause
+      assert @config.exception_class_allowed?(exception)
+    end
+
+    it 'reports an unrelated exception' do
+      assert @config.exception_class_allowed?(NoMethodError.new("undefined method 'foo'"))
+    end
   end
 end

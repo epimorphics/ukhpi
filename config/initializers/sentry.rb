@@ -16,6 +16,14 @@ module SentrySettings
     # ApplicationRequestError, so that a subclass mapped to another status isn't
     # excluded by accident.
     'BadRequestError',
+    # Data API failures, answered with a 503 or 504 (see `rescue_responses` in
+    # config/application.rb): nothing in ukhpi to fix, and ops hear about them
+    # from the api_* alerts. An API 4xx is re-raised as ApiQueryError, which is
+    # reported. It is raised without this ServiceException as its `cause`, since
+    # Sentry checks causes against this list too.
+    'DataServicesApi::ServiceException',
+    'Faraday::ConnectionFailed',
+    'Faraday::TimeoutError',
   ].freeze
 
   # Fails the boot when a DSN is set without the environment and deployment, or

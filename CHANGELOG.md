@@ -47,8 +47,10 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 - A data API outage now raises only the API alerts (`APIServiceException`,
   `APIConnectionError`), not `ApplicationInternalError` as well.
   `internal_application_error` counts only 500s; an API 4xx is still one, as
-  `ApiQueryError`. No metric or label has changed. Sentry still receives API
-  failures until #717 (#700).
+  `ApiQueryError`. No metric or label has changed (#700).
+- Data API failures (an API 5xx, an unreadable response, a connection failure
+  or a timeout) are no longer sent to Sentry: ops hear about them from the API
+  alerts. An API 4xx, as `ApiQueryError`, still is (#717).
 
 ## [2.4.5] - 2026-12-09
 
