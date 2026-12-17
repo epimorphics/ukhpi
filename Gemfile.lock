@@ -561,7 +561,7 @@ DEPENDENCIES
   capybara
   capybara-playwright-driver
   csv
-  data_services_api (~> 2.0)!
+  data_services_api (~> 2.1)!
   dotenv
   epilog_rails (= 0.3.0)!
   faraday (~> 2.14)
