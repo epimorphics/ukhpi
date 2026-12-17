@@ -538,7 +538,7 @@ GEM
 GEM
   remote: https://rubygems.pkg.github.com/epimorphics/
   specs:
-    data_services_api (2.1.0)
+    data_services_api (2.2.0)
       faraday (~> 2.13, >= 2.13.0)
       faraday-follow_redirects (~> 0.4, >= 0.4.0)
       faraday-retry (~> 2.0, >= 2.0)
@@ -561,7 +561,7 @@ DEPENDENCIES
   capybara
   capybara-playwright-driver
   csv
-  data_services_api (~> 2.1)!
+  data_services_api (~> 2.2)!
   dotenv
   epilog_rails (= 0.3.0)!
   faraday (~> 2.14)

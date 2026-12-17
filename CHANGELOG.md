@@ -11,6 +11,10 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Yarn is updated to 4.19.0, up from 4.18.0.
+- `data_services_api` is updated to 2.2.0, up from 2.1.0, and the `Gemfile` now
+  requires `~> 2.2`. 2.2.0 also sends the shared `upstream_api` events that the
+  `epimetrics_rails` gem records metrics from. ukhpi doesn't use that gem yet, so
+  no metric or log changes.
 
 ### Fixed
 
