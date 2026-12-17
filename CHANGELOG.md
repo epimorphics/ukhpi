@@ -20,11 +20,16 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Invalid compare dates are rejected as bad requests, while application faults in compare and browse
   are reported as internal errors (#715).
+- A request for the compare print view in a format other than HTML, such as
+  `compare.csv?…&print=true`, gets a 406 instead of a 500, and makes no API
+  query (#714).
 
 ### Ops
 
 - Faults previously hidden as bad requests on compare and browse now return 500 and raise
   `ApplicationInternalError` (#715).
+- Non-HTML requests for the compare print view no longer count in
+  `internal_application_error` or raise `ApplicationInternalError` (#714).
 
 ## [2.4.5] - 2026-12-09
 
