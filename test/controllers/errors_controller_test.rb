@@ -125,6 +125,31 @@ class ErrorsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # #719: an outage isn't ukhpi's fault, so the page doesn't say it is
+  {
+    'an API 5xx' => [ DataServicesApi::ServiceException.new('Service Unavailable', 503), :service_unavailable ],
+    'an API timeout' => [ Faraday::TimeoutError.new('timeout'), :gateway_timeout ],
+  }.each do |description, (exception, status)|
+    test "#{description} renders the data service unavailable page" do
+      DataServicesApi::Dataset.any_instance.stubs(:query).raises(exception)
+
+      get '/browse', params: { location: UK }
+
+      assert_response status
+      assert_includes @response.body, 'Data service unavailable'
+      assert_not_includes @response.body, 'Application error'
+    end
+  end
+
+  test 'another 5xx still renders the application error page' do
+    LandingState.stubs(:new).raises(ActionController::NotImplemented)
+
+    get '/'
+
+    assert_response :not_implemented
+    assert_includes @response.body, 'Application error'
+  end
+
   test 'a data API failure from a JSON request gets the gateway status' do
     DataServicesApi::Dataset.any_instance.stubs(:query).raises(Faraday::ConnectionFailed.new('Connection refused'))
 

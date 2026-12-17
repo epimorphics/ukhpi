@@ -35,8 +35,11 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 - A data API failure returns `503 Service Unavailable` (`504 Gateway Timeout`
   for a timeout) instead of a 500. This covers an API 5xx, an unreadable API
   response, and a connection or TLS failure. A 4xx from the API means ukhpi
-  sent a bad query, so it is re-raised as `ApiQueryError` and stays a 500.
-  The error page is still the generic one until #719 (#700).
+  sent a bad query, so it is re-raised as `ApiQueryError` and stays a 500
+  (#700).
+- A 503 or 504 shows a "Data service unavailable" page, saying the statistics
+  service is temporarily unavailable, instead of "Application error", which
+  blamed ukhpi and asked users to report it (#719).
 
 ### Ops
 
