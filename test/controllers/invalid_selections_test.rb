@@ -65,8 +65,7 @@ class InvalidSelectionsTest < ActionDispatch::IntegrationTest
   end
 
   # A bad request is the user's mistake, not a bug, so it is not reported to Sentry
-  # (#706). Sentry also records a sample of requests as performance transactions,
-  # which are not errors, so only error events are checked, by exception class.
+  # (#706). Only error events are checked, by exception class.
   test 'a bad request is not reported to Sentry' do
     setup_sentry_test
 

@@ -15,6 +15,15 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   requires `~> 2.2`. 2.2.0 also sends the shared `upstream_api` events that the
   `epimetrics_rails` gem records metrics from. ukhpi doesn't use that gem yet, so
   no metric or log changes.
+- Server-side Sentry follows the
+  [Sentry standard](https://github.com/epimorphics/internal/wiki/Sentry): it
+  reports only where `SENTRY_DSN` is set, with `SENTRY_ENVIRONMENT` one of
+  `production`, `staging` or `development`, and the deployment's own name in a
+  `deployment` tag. The app fails to start if a DSN is set without them. The
+  release is `ukhpi@<version>`. Errors only: request tracing and profiling are
+  no longer sent, and the `band`, `enabled` and `hostname` tags are gone.
+  Deployments need no change: `entrypoint.sh` translates `SENTRY_API_KEY` and
+  the old `SENTRY_ENVIRONMENT` values. Browser-side Sentry is unchanged.
 
 ### Fixed
 

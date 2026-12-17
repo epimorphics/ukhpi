@@ -10,6 +10,21 @@ mkdir -pm 1777 ./tmp
 # Set the environment
 [ -z "$RAILS_ENV" ] && RAILS_ENV=production
 
+# Accept the Sentry variables that deployments set before the standard: the DSN
+# in SENTRY_API_KEY, and the deployment's own name in SENTRY_ENVIRONMENT. It does
+# nothing for a deployment that sets SENTRY_DEPLOYMENT.
+# See https://github.com/epimorphics/internal/wiki/Sentry
+if [ -z "${SENTRY_DEPLOYMENT:-}" ]; then
+  : "${SENTRY_DSN:=${SENTRY_API_KEY:-}}"
+  SENTRY_DEPLOYMENT="${SENTRY_ENVIRONMENT:-}"
+  case "$SENTRY_DEPLOYMENT" in
+    dev | development) SENTRY_ENVIRONMENT=development ;;
+    preprod | uat | staging) SENTRY_ENVIRONMENT=staging ;;
+    prod | production) SENTRY_ENVIRONMENT=production ;;
+  esac
+  export SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_DEPLOYMENT
+fi
+
 # Check for API Service URL env var
 if [ -z "$API_SERVICE_URL" ]
 then
