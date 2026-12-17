@@ -26,6 +26,15 @@
       Please check the spelling of the page address (URL). If you require further
       assistance, please see the contact details below.
 
+  - elsif [ 503, 504 ].include?(status)
+    -# A data API failure: ops hear from the API alerts, so users aren't asked to report it
+    %h1.o-heading--1 Data service unavailable
+
+    %p
+      We're sorry, but the service that provides the house price statistics is
+      temporarily unavailable, so we could not complete your request. Please try
+      again later.
+
   - else
     %h1.o-heading--1 Application error
 
