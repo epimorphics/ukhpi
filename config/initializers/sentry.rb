@@ -16,7 +16,8 @@ Rails.application.reloader.to_prepare do
       'ActiveRecord::RecordNotFound',
       # Selections the user got wrong, answered with a 400: there is nothing to fix
       # in the code, and http_server_requests_total already counts them. Not their
-      # parent ApplicationRequestError, whose other subclass, UpstreamError, is a 500.
+      # parent ApplicationRequestError, so that a subclass mapped to another status
+      # isn't excluded by accident.
       'BadRequestError',
     ]
     # * Set the environment name from the SENTRY_ENVIRONMENT configuration value

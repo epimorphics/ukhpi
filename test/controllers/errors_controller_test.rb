@@ -5,6 +5,8 @@ require 'test_helper'
 # as well as body: asserting only on the body is what let a 200 serving a 404 page
 # go unnoticed before.
 class ErrorsControllerTest < ActionDispatch::IntegrationTest
+  UK = 'http://landregistry.data.gov.uk/id/region/united-kingdom'.freeze
+
   # The suite runs with `show_exceptions = :none`, so that controller exceptions
   # fail tests with a backtrace. These tests need the exceptions middleware on,
   # and detailed exceptions off: `consider_all_requests_local` is true in test,
@@ -95,6 +97,52 @@ class ErrorsControllerTest < ActionDispatch::IntegrationTest
     ActiveSupport::Notifications.subscribed(callback, 'internal_error.application') { get '/nope' }
 
     assert_empty events
+  end
+
+  # Data API failures are handled outcomes (#700): the user gets a gateway status,
+  # and the API metrics alert on them, so they aren't internal errors. Raised from
+  # the gem's Dataset, so they pass through DataService#classify_api_errors.
+  {
+    'an API 5xx' => [ DataServicesApi::ServiceException.new('Service Unavailable', 503), :service_unavailable ],
+    'an unreadable API response (2xx)' =>
+      [ DataServicesApi::ServiceException.new('unexpected response', 200), :service_unavailable ],
+    'an API TLS failure (no status)' =>
+      [ DataServicesApi::ServiceException.new('SSL_connect failed', nil), :service_unavailable ],
+    'an API connection failure' => [ Faraday::ConnectionFailed.new('Connection refused'), :service_unavailable ],
+    'an API timeout' => [ Faraday::TimeoutError.new('timeout'), :gateway_timeout ],
+  }.each do |description, (exception, status)|
+    test "#{description} returns #{status} and is not counted as an internal error" do
+      DataServicesApi::Dataset.any_instance.stubs(:query).raises(exception)
+      events = []
+      callback = ->(*, payload) { events << payload }
+
+      ActiveSupport::Notifications.subscribed(callback, 'internal_error.application') do
+        get '/browse', params: { location: UK }
+      end
+
+      assert_response status
+      assert_empty events
+    end
+  end
+
+  test 'a data API failure from a JSON request gets the gateway status' do
+    DataServicesApi::Dataset.any_instance.stubs(:query).raises(Faraday::ConnectionFailed.new('Connection refused'))
+
+    get '/browse', params: { location: UK }, headers: { 'Accept' => 'application/json' }
+
+    assert_response :service_unavailable
+    assert_equal 'Service Unavailable', @response.body.strip
+  end
+
+  # A 4xx means the API rejected a query we built: our bug, not an outage
+  test 'an API 4xx returns 500 and is counted as an internal error' do
+    DataServicesApi::Dataset.any_instance.stubs(:query)
+                            .raises(DataServicesApi::ServiceException.new('Bad Request', 400))
+
+    assert_difference -> { internal_error_count('Unhandled ApiQueryError in browse#show') }, 1 do
+      get '/browse', params: { location: UK }
+    end
+    assert_response :internal_server_error
   end
 
   test 'a malformed query string renders the 400 page' do

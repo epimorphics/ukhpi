@@ -21,7 +21,9 @@ class LatestValuesCommand
   end
 
   # Only upstream failures are caught, so the landing page can degrade to the
-  # apology message when the data API is unavailable. Everything else, including
+  # apology message when the data API is unavailable. A query the API rejects with
+  # a 4xx is our bug, so it is re-raised as ApiQueryError (see DataService) and
+  # propagates. Everything else, including
   # NoMethodError and ArgumentError, is a bug in our own code and propagates:
   # those used to be hidden behind the same friendly message, which made them
   # invisible in production.
@@ -34,7 +36,7 @@ class LatestValuesCommand
     query = add_sort_constraint(query)
     query = add_limit_constraint(query)
 
-    @results = hpi.query(query)
+    @results = classify_api_errors { hpi.query(query) }
     true
   rescue Faraday::ConnectionFailed, DataServicesApi::ServiceException
     false
