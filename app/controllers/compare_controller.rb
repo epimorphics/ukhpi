@@ -24,9 +24,15 @@ class CompareController < ApplicationController
     @view_state = view_state
   end
 
+  # The print view is HTML only. Any other format raises UnknownFormat, which Rails
+  # answers with a 406, before the view state is built, so no API query is made.
   def render_print
-    render_interactive(setup_view_state)
-    render 'compare/print', layout: 'print'
+    respond_to do |format|
+      format.html do
+        render_interactive(setup_view_state)
+        render 'compare/print', layout: 'print'
+      end
+    end
   end
 
   def perform_query(user_compare_selections)
