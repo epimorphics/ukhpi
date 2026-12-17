@@ -1,52 +1,68 @@
-Rails.application.reloader.to_prepare do
-  Sentry.init do |config|
-    # https://docs.sentry.io/platforms/ruby/configuration/options/#breadcrumbs-logger
-    config.breadcrumbs_logger = %i[sentry_logger monotonic_active_support_logger http_logger]
-    # * The DSN tells the SDK where to send events.
-    # ! By default, events will be sent to Sentry in all environments.
-    # ! If you don't want to send events in a specific environment,
-    # ! you can unset the SENTRY_DSN [SENTRY_API_KEY] variable in that environment.
-    config.dsn = ENV.fetch('SENTRY_API_KEY', nil)
-    # ! Only report errors in these environments:
-    config.enabled_environments = %w[production prod preprod dev]
-    # ! Ignore exceptions that are not useful to us
-    config.excluded_exceptions += [
-      'ActionController::BadRequest',
-      'ActionController::RoutingError',
-      'ActiveRecord::RecordNotFound',
-      # Selections the user got wrong, answered with a 400: there is nothing to fix
-      # in the code, and http_server_requests_total already counts them. Not their
-      # parent ApplicationRequestError, so that a subclass mapped to another status
-      # isn't excluded by accident.
-      'BadRequestError',
-    ]
-    # * Set the environment name from the SENTRY_ENVIRONMENT configuration value
-    config.environment = ENV.fetch('SENTRY_ENVIRONMENT', Rails.env)
-    # The SDK's own diagnostics, not what is reported to Sentry: that is decided
-    # by `excluded_exceptions` and the sample rates below. sentry-rails gives the
-    # SDK a copy of Rails.logger, so without its own level these would follow
-    # LOG_LEVEL and put Sentry's internals in the application log whenever we
-    # turn on DEBUG to look at the app. Raise to `debug` to see why Sentry did or
-    # did not send an event.
-    config.sdk_logger.level = ENV.fetch('SENTRY_LOG_LEVEL', 'warn').to_sym
-    # * Set the release version to the current version
-    config.release = Version::VERSION
-    # ! Sentry recommends adjusting this value in production hence the ternary operator.
-    # * Set traces_sample_rate to 1.0 to capture 100% of transactions for tracing.
-    config.traces_sample_rate = Rails.env.development? ? 1.0 : 0.1
-    # ! Sentry recommends adjusting this value in production hence the ternary operator.
-    # * Set profiles_sample_rate to profile 100% of sampled transactions.
-    config.profiles_sample_rate = Rails.env.production? ? 1.0 : 0.1
+# Sentry reports only where a DSN is set: deployed environments, never local
+# development or CI. See https://github.com/epimorphics/internal/wiki/Sentry
+#
+# Deployments set up before that standard set SENTRY_API_KEY and put their own
+# name in SENTRY_ENVIRONMENT. entrypoint.sh translates those before Rails starts,
+# so this file sees only the standard variables.
+module SentrySettings
+  ENVIRONMENTS = %w[production staging development].freeze
+
+  EXCLUDED_EXCEPTIONS = [
+    'ActionController::BadRequest',
+    'ActionController::RoutingError',
+    'ActiveRecord::RecordNotFound',
+    # Selections the user got wrong, answered with a 400: there is nothing to fix
+    # in the code, and the request metrics already count them. Not their parent
+    # ApplicationRequestError, so that a subclass mapped to another status isn't
+    # excluded by accident.
+    'BadRequestError',
+  ].freeze
+
+  # Fails the boot when a DSN is set without the environment and deployment, or
+  # with an environment name that is not one of the three, so a misconfigured
+  # deployment is noticed when it is deployed rather than as a stray name in
+  # Sentry months later. The browser's DSN counts too: the standard has the
+  # server pass the browser its settings.
+  def self.validate!(env)
+    return if env['SENTRY_DSN'].blank? && env['SENTRY_BROWSER_DSN'].blank?
+
+    missing = %w[SENTRY_ENVIRONMENT SENTRY_DEPLOYMENT].reject { |name| env[name].present? }
+    raise ArgumentError, "A Sentry DSN is set, so #{missing.join(' and ')} must be set too" if missing.any?
+
+    environment = env['SENTRY_ENVIRONMENT']
+    return if ENVIRONMENTS.include?(environment)
+
+    raise ArgumentError,
+          "SENTRY_ENVIRONMENT must be one of #{ENVIRONMENTS.join(', ')}, not #{environment.inspect}"
   end
 
-  # * Set additional tags for the Sentry event to allow for better filtering in the Sentry UI
-  # ? These tags are set in either a local .env file or the instance configuration
-  # ! `.compact!` removes any nil values from the sentry_tags hash before setting the tags
-  sentry_tags = {
-    'band' => ENV.fetch('SENTRY_BAND', nil),
-    'enabled' => ENV.fetch('SENTRY_ENABLED', nil),
-    'hostname' => ENV.fetch('SENTRY_HOSTNAME', nil),
-  }.compact!
-  # * Set the tags in the Sentry event with remaining values but only if there are any
-  sentry_tags&.each { |k, v| Sentry.set_tags(k.to_s => v) }
+  # What this app reports and how, whatever the deployment. The tests configure
+  # Sentry with this too, without a DSN.
+  def self.configure(config)
+    # https://docs.sentry.io/platforms/ruby/configuration/options/#breadcrumbs-logger
+    config.breadcrumbs_logger = %i[sentry_logger monotonic_active_support_logger http_logger]
+    config.excluded_exceptions += EXCLUDED_EXCEPTIONS
+    # The SDK's own diagnostics, not what is reported to Sentry. sentry-rails
+    # gives the SDK a copy of Rails.logger, so without its own level these would
+    # follow LOG_LEVEL and put Sentry's internals in the application log whenever
+    # we turn on DEBUG to look at the app. Raise to `debug` to see why Sentry did
+    # or did not send an event.
+    config.sdk_logger.level = ENV.fetch('SENTRY_LOG_LEVEL', 'warn').to_sym
+    # Errors only: no traces_sample_rate or profiles_sample_rate (see the wiki)
+    config.release = "ukhpi@#{Version::VERSION}"
+  end
+end
+
+SentrySettings.validate!(ENV)
+
+if ENV['SENTRY_DSN'].present?
+  # Inside to_prepare because the release comes from an autoloaded constant
+  Rails.application.reloader.to_prepare do
+    Sentry.init do |config|
+      config.dsn = ENV.fetch('SENTRY_DSN')
+      config.environment = ENV.fetch('SENTRY_ENVIRONMENT')
+      SentrySettings.configure(config)
+    end
+    Sentry.set_tags(deployment: ENV.fetch('SENTRY_DEPLOYMENT'))
+  end
 end

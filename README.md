@@ -110,16 +110,19 @@ precedence. `.env.local` is gitignored, so secrets belong there.
 | `METRICS_PORT` | `9395` | Port for Puma's Prometheus metrics server, bound in development only |
 | `RAILS_ENV` | `development` | Rails environment. Also read by Vite, which reports it in the browser bundle |
 | `LOG_LEVEL` | `debug` | Log verbosity |
-| `SENTRY_ENABLED` | `false` | Initialises browser-side Sentry and is recorded as a tag. Server-side reporting is gated by `SENTRY_API_KEY` and `enabled_environments` instead |
-| `SENTRY_ENVIRONMENT` | `development` | Environment name reported to Sentry. The browser bundle also derives its sampling rates from it |
+| `SENTRY_DSN` | — | The server reports errors to Sentry only when this is set; leave it unset locally and in CI. See the wiki's [Sentry](https://github.com/epimorphics/internal/wiki/Sentry) page |
+| `SENTRY_ENVIRONMENT` | `development` | Required with a DSN: `production`, `staging` or `development`. The app won't start with any other value. The browser bundle also reads it at build time |
+| `SENTRY_DEPLOYMENT` | — | Required with a DSN: the deployment's own name (`prod`, `preprod`, `dev`), sent to Sentry as the `deployment` tag |
 | `SENTRY_LOG_LEVEL` | `warn` | Verbosity of the Sentry SDK's own diagnostics, independent of `LOG_LEVEL`. Raise to `debug` to see why an event was or was not sent |
-| `SENTRY_BAND` | `dev` | Tag on Sentry events, for filtering in the Sentry UI |
-| `SENTRY_HOSTNAME` | `localhost` | Tag on Sentry events, for filtering in the Sentry UI |
+| `SENTRY_ENABLED`, `SENTRY_BAND`, `SENTRY_HOSTNAME`, `SENTRY_API_KEY` | — | Browser bundle only, read at build time; the server no longer reads them. Moving the browser to the standard is a separate change |
 | `SENTRY_ORG` | `epimorphics-ltd` | Sentry organisation, used at build time for source map upload |
-| `SENTRY_PROJECT` | `lr-dgu-ukhpi` | Sentry project, used at build time for source map upload and the release name |
+| `SENTRY_PROJECT` | `lr-dgu-ukhpi` | Sentry project, used at build time for source map upload and the browser's release name |
 | `SENTRY_AUTH_TOKEN` | — | Required only for production builds (source map upload) |
-| `SENTRY_API_KEY` | — | The Sentry DSN. Required only if reporting to Sentry |
 | `VITE_RUBY_BASE` | `/` | URL prefix baked into built asset paths. Read by Vite when assets are built, not by Rails at runtime |
+
+Deployments that set the older `SENTRY_API_KEY` (the DSN) and the deployment's name in
+`SENTRY_ENVIRONMENT` keep working unchanged: `entrypoint.sh` translates them to the
+server variables above before Rails starts.
 
 Vite exposes any variable prefixed with `VITE_`, `RAILS_`, `HMLR_`, `LOG_`,
 or `SENTRY_` to the browser bundle.
