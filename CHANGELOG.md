@@ -23,6 +23,11 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 - A request for the compare print view in a format other than HTML, such as
   `compare.csv?…&print=true`, gets a 406 instead of a 500, and makes no API
   query (#714).
+- A data API failure returns `503 Service Unavailable` (`504 Gateway Timeout`
+  for a timeout) instead of a 500. This covers an API 5xx, an unreadable API
+  response, and a connection or TLS failure. A 4xx from the API means ukhpi
+  sent a bad query, so it is re-raised as `ApiQueryError` and stays a 500.
+  The error page is still the generic one until #719 (#700).
 
 ### Ops
 
@@ -30,6 +35,11 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   `ApplicationInternalError` (#715).
 - Non-HTML requests for the compare print view no longer count in
   `internal_application_error` or raise `ApplicationInternalError` (#714).
+- A data API outage now raises only the API alerts (`APIServiceException`,
+  `APIConnectionError`), not `ApplicationInternalError` as well.
+  `internal_application_error` counts only 500s; an API 4xx is still one, as
+  `ApiQueryError`. No metric or label has changed. Sentry still receives API
+  failures until #717 (#700).
 
 ## [2.4.5] - 2026-12-09
 
